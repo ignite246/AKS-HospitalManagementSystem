@@ -3,16 +3,19 @@ package com.rahul.learning.hms.repos;
 import com.rahul.learning.hms.entities.Patient;
 import com.rahul.learning.hms.enums.BloodGroup;
 import com.rahul.learning.hms.enums.Gender;
-import org.assertj.core.api.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @SpringBootTest
 @Transactional
@@ -53,7 +56,7 @@ public class PatientRepositoryTest {
     }
 
     @Test
-    public void testFindByBirthDateBetween(){
+    public void testFindByBirthDateBetween() {
         final LocalDate start = LocalDate.of(1990, 1, 1);
         final LocalDate end = LocalDate.of(1995, 12, 31);
         final List<Patient> byBirthDateBetween = patientRepository.findByBirthDateBetween(start, end);
@@ -61,14 +64,65 @@ public class PatientRepositoryTest {
     }
 
     @Test
-    public void testFindByBloodGroup(){
+    public void testFindByBloodGroup() {
         final List<Patient> byBloodGroup = patientRepository.findByBloodGroup(BloodGroup.O_POSITIVE);
         System.out.println(byBloodGroup);
     }
 
     @Test
-    public void testFindByBloodGroup2(){
-        final List<Patient> byBloodGroup = patientRepository.findByBloodGroup2(BloodGroup.O_POSITIVE);
+    public void testFindByBloodGroup2() {
+        final List<Patient> byBloodGroup = patientRepository.findByBloodGroup_JPQL(BloodGroup.O_POSITIVE);
         System.out.println(byBloodGroup);
+    }
+
+    @Test
+    public void testUpdatePatientNameUsingId_JPQL() {
+        final int rowsUpdatedCount = patientRepository.updatePatientNameUsingId_JPQL("Rahul Kumar", 1L);
+        System.out.println("Count of rows updated=" + rowsUpdatedCount);
+
+        //Name will be updated, but it'll be rolled back also when this test method completes.
+        //So below findById(1L) will help to see the updated name only during this txn
+        final Patient patient = patientRepository.findById(1L).orElse(null);
+        System.out.println(patient);
+    }
+
+    @Test
+    public void testGroupByGenderAndCountOfPatients() {
+        final List<Object[]> objects = patientRepository.groupByGenderAndCountOfPatients();
+        objects.forEach(obj -> System.out.println(obj[0] + "..." + obj[1]));
+    }
+
+    @Test
+    public void testGroupByBloodGroupAndCountOfPatients() {
+        final List<Object[]> objects = patientRepository.groupByBloodGroupAndCountOfPatients();
+        objects.forEach(obj -> System.out.println(obj[0] + "..." + obj[1]));
+    }
+
+    @Test
+    public void testGroupByGenderAndCountOfPatientsAsMap() {
+        final List<Map<String, Object>> objects = patientRepository.groupByGenderAndCountOfPatientsAsMap();
+        objects.forEach(System.out::println);
+    }
+
+    @Test
+    public void testFindAllPatients_NativeQuery() {
+        final List<Patient> allPatientsNativeQuery = patientRepository.findAllPatients_NativeQuery();
+        System.out.println(allPatientsNativeQuery);
+    }
+
+    @Test
+    public void testFindLimitedPatients() {
+        final Page<Patient> patients = patientRepository.fetchLimitedPatients(PageRequest.of(0, 3));
+        final long totalElements = patients.getTotalElements();
+        System.out.println("Total Elements=" + totalElements);
+        patients.forEach(System.out::println);
+    }
+
+    @Test
+    public void testFindLimitedPatientsSortedByName() {
+        final Page<Patient> patients = patientRepository.fetchLimitedPatientsSortedByName(PageRequest.of(0, 3, Sort.by("name", "email")));
+        final long totalElements = patients.getTotalElements();
+        System.out.println("Total Elements=" + totalElements);
+        patients.forEach(System.out::println);
     }
 }
